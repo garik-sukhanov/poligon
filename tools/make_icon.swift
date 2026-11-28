@@ -1,7 +1,7 @@
 #!/usr/bin/env swift
 import AppKit
 
-// Иконка: тёмно-красный скруглённый квадрат с белым трёхспицевым рулём и красной меткой верха.
+// Иконка Полигона: небо, солнце, зелёные холмы и оранжевый трамплин.
 func renderIcon(size: CGFloat) -> Data? {
     guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
                                      pixelsWide: Int(size), pixelsHigh: Int(size),
@@ -15,47 +15,47 @@ func renderIcon(size: CGFloat) -> Data? {
 
     let inset = size * 0.055
     let rect = CGRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
-    let shape = NSBezierPath(roundedRect: rect, xRadius: size * 0.225, yRadius: size * 0.225)
-    ctx.saveGState()
-    shape.addClip()
-    let colors = [NSColor(calibratedRed: 0.20, green: 0.21, blue: 0.25, alpha: 1).cgColor,
-                  NSColor(calibratedRed: 0.08, green: 0.08, blue: 0.10, alpha: 1).cgColor]
-    if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
-        ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: size), end: CGPoint(x: size, y: 0), options: [])
+    NSBezierPath(roundedRect: rect, xRadius: size * 0.225, yRadius: size * 0.225).addClip()
+
+    // Небо.
+    let sky = [NSColor(calibratedRed: 0.36, green: 0.62, blue: 0.93, alpha: 1).cgColor,
+               NSColor(calibratedRed: 0.80, green: 0.90, blue: 0.98, alpha: 1).cgColor]
+    if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: sky as CFArray, locations: [0, 1]) {
+        ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: size), end: CGPoint(x: 0, y: size * 0.3), options: [])
     }
-    ctx.restoreGState()
 
-    let c = CGPoint(x: size / 2, y: size / 2)
-    let r = size * 0.31
-    let white = NSColor(calibratedWhite: 0.96, alpha: 1)
-    ctx.translateBy(x: c.x, y: c.y)
-    ctx.rotate(by: -0.26) // руль чуть повёрнут — «в движении»
+    // Солнце.
+    NSColor(calibratedRed: 1.0, green: 0.86, blue: 0.35, alpha: 1).setFill()
+    let sr = size * 0.09
+    ctx.fillEllipse(in: CGRect(x: size * 0.68 - sr, y: size * 0.74 - sr, width: sr * 2, height: sr * 2))
 
-    // Обод.
-    ctx.setStrokeColor(white.cgColor)
-    ctx.setLineWidth(size * 0.07)
-    ctx.strokeEllipse(in: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
-
-    // Три спицы: влево, вправо, вниз.
-    ctx.setLineCap(.round)
-    ctx.setLineWidth(size * 0.06)
-    for a in [CGFloat.pi, 0, -CGFloat.pi / 2] {
-        ctx.move(to: .zero)
-        ctx.addLine(to: CGPoint(x: cos(a) * r, y: sin(a) * r))
+    func hill(_ color: NSColor, _ points: [(CGFloat, CGFloat)]) {
+        color.setFill()
+        let p = NSBezierPath()
+        p.move(to: CGPoint(x: 0, y: 0))
+        p.line(to: CGPoint(x: 0, y: points[0].1 * size))
+        for i in 1..<points.count {
+            let a = points[i - 1], b = points[i]
+            let mx = (a.0 + b.0) / 2 * size
+            p.curve(to: CGPoint(x: b.0 * size, y: b.1 * size),
+                    controlPoint1: CGPoint(x: mx, y: a.1 * size), controlPoint2: CGPoint(x: mx, y: b.1 * size))
+        }
+        p.line(to: CGPoint(x: size, y: 0))
+        p.close()
+        p.fill()
     }
-    ctx.strokePath()
+    hill(NSColor(calibratedRed: 0.36, green: 0.66, blue: 0.36, alpha: 1), [(0, 0.48), (0.35, 0.60), (0.75, 0.44), (1, 0.52)])
+    hill(NSColor(calibratedRed: 0.22, green: 0.50, blue: 0.24, alpha: 1), [(0, 0.34), (0.45, 0.28), (0.8, 0.38), (1, 0.33)])
 
-    // Ступица.
-    white.setFill()
-    let hub = size * 0.11
-    ctx.fillEllipse(in: CGRect(x: -hub, y: -hub, width: hub * 2, height: hub * 2))
-
-    // Красная метка верха на ободе.
-    NSColor(calibratedRed: 0.93, green: 0.20, blue: 0.20, alpha: 1).setFill()
-    let mw = size * 0.075, mh = size * 0.1
-    let mark = NSBezierPath(roundedRect: CGRect(x: -mw / 2, y: r - mh / 2, width: mw, height: mh),
-                            xRadius: mw / 2, yRadius: mw / 2)
-    mark.fill()
+    // Трамплин.
+    NSColor(calibratedRed: 0.96, green: 0.52, blue: 0.16, alpha: 1).setFill()
+    let ramp = NSBezierPath()
+    ramp.move(to: CGPoint(x: size * 0.22, y: size * 0.30))
+    ramp.curve(to: CGPoint(x: size * 0.60, y: size * 0.46),
+               controlPoint1: CGPoint(x: size * 0.42, y: size * 0.30), controlPoint2: CGPoint(x: size * 0.52, y: size * 0.36))
+    ramp.line(to: CGPoint(x: size * 0.60, y: size * 0.28))
+    ramp.close()
+    ramp.fill()
 
     return rep.representation(using: .png, properties: [:])
 }

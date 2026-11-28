@@ -1,3 +1,4 @@
+import WheelKit
 import SceneKit
 import SwiftUI
 
@@ -5,6 +6,8 @@ import SwiftUI
 @MainActor
 final class DriveLauncher: ObservableObject {
     @Published private(set) var isOpen = false
+    /// Окно игры закрыто (из меню или крестиком).
+    var onClosed: (() -> Void)?
     private var window: NSWindow?
     private var game: DriveGame?
     private var closeObserver: Any?
@@ -23,7 +26,7 @@ final class DriveLauncher: ObservableObject {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 780),
                          styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
-        w.title = "Баранка — полигон"
+        w.title = "Полигон"
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isReleasedWhenClosed = false
@@ -60,6 +63,7 @@ final class DriveLauncher: ObservableObject {
         if let o = closeObserver { NotificationCenter.default.removeObserver(o); closeObserver = nil }
         window = nil
         isOpen = false
+        onClosed?()
     }
 }
 

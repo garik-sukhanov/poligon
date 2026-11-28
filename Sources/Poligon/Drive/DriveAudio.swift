@@ -1,3 +1,4 @@
+import WheelKit
 import AVFoundation
 
 /// Звук полигона, синтезируется на лету (без файлов): мотор, шорох колёс, пробуксовка, удары.
@@ -47,7 +48,7 @@ final class DriveAudio {
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: mono)
         engine.mainMixerNode.outputVolume = 0.8
-        do { try engine.start() } catch { NSLog("Баранка: звук не запустился: \(error)") }
+        do { try engine.start() } catch { NSLog("Полигон: звук не запустился: \(error)") }
     }
 
     func stop() { engine.stop() }

@@ -1,3 +1,4 @@
+import WheelKit
 import AVFoundation
 
 /// Фоновая музыка меню в духе гонок начала 2000-х — синтезируется на лету, без файлов.
@@ -38,7 +39,7 @@ final class MenuMusic {
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: mono)
         engine.mainMixerNode.outputVolume = 0.55
-        do { try engine.start() } catch { NSLog("Баранка: музыка не запустилась: \(error)") }
+        do { try engine.start() } catch { NSLog("Полигон: музыка не запустилась: \(error)") }
     }
 
     func stop() { engine.stop(); started = false }

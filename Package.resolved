@@ -1,0 +1,15 @@
+{
+  "originHash" : "6c7faa439336de5d224a1ca2098b705545b994d1b5e946ca7f257df8a1aeab8b",
+  "pins" : [
+    {
+      "identity" : "baranka",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/garik-sukhanov/baranka.git",
+      "state" : {
+        "revision" : "1a124fccc0d5d13badc426e61b4fae0ee9d0c3de",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

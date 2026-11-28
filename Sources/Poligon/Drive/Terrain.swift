@@ -1,3 +1,4 @@
+import WheelKit
 import SceneKit
 
 /// Холмистый полигон: квадрат size×size метров с центром в начале координат.

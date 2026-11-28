@@ -1,43 +1,72 @@
+import AppKit
 import SwiftUI
+import WheelKit
 
+/// Полигон — игра для руля: джипы, холмы, трамплины, моды и отдача.
+/// Руль подключается через WheelKit из Баранки (github.com/garik-sukhanov/baranka).
 @main
-struct BarankaApp: App {
+struct PoligonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var wheel = WheelController()
-    @StateObject private var drive = DriveLauncher()
 
     var body: some Scene {
-        Window("Баранка", id: "main") {
-            ContentView()
-                .environmentObject(wheel)
-                .environmentObject(drive)
-                .onAppear { SelfTest.runIfRequested(wheel: wheel, drive: drive) }
-                .frame(minWidth: 860, minHeight: 660)
-        }
-        .windowResizability(.contentMinSize)
+        // Своё окно игра открывает сама (DriveLauncher); здесь только меню приложения.
+        Settings { EmptyView() }
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var wheel: WheelController!
+    private let drive = DriveLauncher()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        Migration.fromBaranka()
+        wheel = WheelController()
+        drive.onClosed = { NSApp.terminate(nil) }
+        if !SelfTest.runIfRequested(wheel: wheel, drive: drive) {
+            drive.open(wheel: wheel)
+        }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !drive.isOpen { drive.open(wheel: wheel) }
+        return true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        wheel?.endGame()
+    }
 }
 
-/// Запуск с ключом: --drive (полигон в окне) или --drive-selftest (автопилот + журнал в stdout, выход через 16 с).
+/// Полигон раньше жил внутри Баранки: один раз забрать оттуда раскладку кнопок, машину и моды.
+enum Migration {
+    static func fromBaranka() {
+        let mine = UserDefaults.standard
+        guard !mine.bool(forKey: "migratedFromBaranka"),
+              let old = UserDefaults(suiteName: "me.garik.Baranka") else { return }
+        for key in ["bindings", "music", "modTurbo", "modWings", "modWeapons", "vehicle"]
+        where mine.object(forKey: key) == nil {
+            if let v = old.object(forKey: key) { mine.set(v, forKey: key) }
+        }
+        mine.set(true, forKey: "migratedFromBaranka")
+    }
+}
+
+/// Ключи запуска: --window (в окне, не на весь экран) или --selftest (автопилот + журнал в stdout, выход через 16 с).
+/// Старые имена --drive и --drive-selftest тоже работают.
 @MainActor
 enum SelfTest {
-    static func runIfRequested(wheel: WheelController, drive: DriveLauncher) {
+    static func runIfRequested(wheel: WheelController, drive: DriveLauncher) -> Bool {
         let args = CommandLine.arguments
-        if args.contains("--drive") {
+        if args.contains("--window") || args.contains("--drive") {
             drive.open(wheel: wheel, fullScreen: false)
             if ProcessInfo.processInfo.environment["BARANKA_MENU"] != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { drive.toggleMenuForTest() }
             }
-        } else if args.contains("--drive-selftest") {
+            return true
+        } else if args.contains("--selftest") || args.contains("--drive-selftest") {
             let straight = ProcessInfo.processInfo.environment["BARANKA_STRAIGHT"] != nil
             let turn = ProcessInfo.processInfo.environment["BARANKA_TURN"] != nil
             let jump = ProcessInfo.processInfo.environment["BARANKA_JUMP"] != nil
@@ -66,6 +95,8 @@ enum SelfTest {
                 DispatchQueue.main.asyncAfter(deadline: .now() + t) { drive.snapshotForTest(to: String(parts[0])) }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + (straight || far ? 32 : 16)) { exit(0) }
+            return true
         }
+        return false
     }
 }

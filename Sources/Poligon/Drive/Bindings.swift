@@ -1,3 +1,4 @@
+import WheelKit
 import Foundation
 
 /// Что можно делать кнопками руля в игре.

@@ -2,19 +2,24 @@
 import PackageDescription
 
 let package = Package(
-    name: "Baranka",
+    name: "Poligon",
     platforms: [.macOS(.v14)],
+    dependencies: [
+        // Руль: подключение, режим 900°, педали, кнопки, отдача.
+        .package(url: "https://github.com/garik-sukhanov/baranka.git", from: "1.0.0"),
+    ],
     targets: [
         .executableTarget(
-            name: "Baranka",
-            path: "Sources/Baranka",
+            name: "Poligon",
+            dependencies: [.product(name: "WheelKit", package: "baranka")],
+            path: "Sources/Poligon",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
-            name: "BarankaTests",
-            dependencies: ["Baranka"],
-            path: "Tests/BarankaTests",
+            name: "PoligonTests",
+            dependencies: ["Poligon"],
+            path: "Tests/PoligonTests",
             swiftSettings: [.swiftLanguageMode(.v5)]
-        )
+        ),
     ]
 )
